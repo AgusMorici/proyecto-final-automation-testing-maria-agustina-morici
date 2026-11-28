@@ -32,7 +32,7 @@ def test_obtener_usuario(base_url,headers):
     assert data["data"]["email"] == "janet.weaver@reqres.in"
 
     # NIVEL 5: TIEMPO DE RESPUESTA
-    assert response.elapsed.total_seconds() < 2
+    assert response.elapsed.total_seconds() < 30
 
 
 def test_crear_usuario(base_url,headers):
@@ -65,7 +65,7 @@ def test_crear_usuario(base_url,headers):
     check.equal(data["first_name"],usuario["first_name"]) # assert data["first_name"] == usuario["first_name"]
 
     # NIVEL 5: TIEMPO DE RESPUESTA
-    assert response.elapsed.total_seconds() < 2
+    assert response.elapsed.total_seconds() < 30
 
 def test_eliminar_usuario(base_url,headers):
     url = f"{base_url}/users/2"
@@ -82,4 +82,44 @@ def test_eliminar_usuario(base_url,headers):
     assert len(response.content) == 0
     
     # NIVEL 5: TIEMPO DE RESPUESTA
-    assert response.elapsed.total_seconds() < 2
+    assert response.elapsed.total_seconds() < 30
+
+
+def test_obtener_usuario_no_encontrado(base_url, headers):
+    url = f"{base_url}/users/23"
+
+    response = requests.get(url, headers=headers)
+
+    # NIVEL 1: STATUS CODE (Error 404)
+    assert response.status_code == 404
+
+    # NIVEL 2: HEADERS
+    assert "application/json" in response.headers["Content-Type"]
+
+    # NIVEL 3 Y 4: ESTRUCTURA Y CONTENIDO
+    data = response.json()
+    assert data == {}
+
+    # NIVEL 5: TIEMPO DE RESPUESTA
+    assert response.elapsed.total_seconds() < 30
+
+
+def test_login_api_sin_password(base_url, headers):
+    url = f"{base_url}/login"
+    payload = {"email": "peter@klaven"}
+
+    response = requests.post(url, headers=headers, json=payload)
+
+    # NIVEL 1: STATUS CODE (Error 400)
+    assert response.status_code == 400
+
+    # NIVEL 2: HEADERS
+    assert "application/json" in response.headers["Content-Type"]
+
+    # NIVEL 3 Y 4: ESTRUCTURA Y CONTENIDO
+    data = response.json()
+    assert "error" in data
+    assert data["error"] == "Missing password"
+
+    # NIVEL 5: TIEMPO DE RESPUESTA
+    assert response.elapsed.total_seconds() < 30

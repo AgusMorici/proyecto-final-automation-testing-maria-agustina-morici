@@ -43,3 +43,4 @@ def test_cart(driver):
         logger.info("Prueba del precio del producto en carrito contra JSON validada")
     except Exception:
         logger.exception("Error durante la prueba de carrito")
+        raise

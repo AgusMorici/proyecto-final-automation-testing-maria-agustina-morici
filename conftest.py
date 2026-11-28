@@ -4,6 +4,7 @@ from selenium import webdriver
 import pytest_html
 import pathlib
 import base64
+from datetime import datetime
 
 @pytest.fixture
 def driver():
@@ -34,14 +35,16 @@ def pytest_runtest_makereport(item,call):
 
     if report.when == "call" and report.failed:
         driver = item.funcargs.get("driver")
+        if driver:
+            carpeta = pathlib.Path("reports/screenshots")
+            carpeta.mkdir(parents=True,exist_ok=True)
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            nombre_test = item.name.replace("[", "_").replace("]", "")
+            archivo = carpeta / f"{nombre_test}_{timestamp}.png"
 
-        carpeta = pathlib.Path("reports/screenshots")
-        carpeta.mkdir(parents=True,exist_ok=True)
-        archivo = carpeta / f"{item.name}.png"
+            driver.save_screenshot(str(archivo))
 
-        driver.save_screenshot(str(archivo))
-
-        imagen = base64.b64encode(archivo.read_bytes()).decode("utf-8")
-        report.extras = [
-            pytest_html.extras.png(imagen, name="Screenshot")
-        ]
+            imagen = base64.b64encode(archivo.read_bytes()).decode("utf-8")
+            report.extras = [
+                pytest_html.extras.png(imagen, name="Screenshot")
+            ]
