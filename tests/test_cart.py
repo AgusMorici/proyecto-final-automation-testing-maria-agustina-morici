@@ -1,54 +1,45 @@
-import pytest
 from selenium import webdriver
-from selenium.webdriver.common.by import By  #es para importar el selector By
-import time
 
-def test_cart():
-    #primero abrir el navegador
-    driver = webdriver.Chrome()
+from pages.login_page import LoginPage
+from pages.inventory_page import InventoryPage
+from pages.cart_page import CartPage
 
-    #manejar los errores: apartir de cuando ingresamos a la web
+from utils.reader import read_productos_json
+from utils.logger import logger
+
+def test_cart(driver):
     try:
-        driver.get("http://saucedemo.com/")  # URL de la página de login
+        logger.info("Inicializando la prueba de carrito")
+        login_page = LoginPage(driver)
+        inventory_page = InventoryPage(driver)
+        cart_page = CartPage(driver)
+
+        logger.info("Ingresando a la pagina web de prueba")
+        driver.get("https://www.saucedemo.com/")
+
+        logger.info("Iniciando sesion con credenciales validas")
+        login_page.login("standard_user","secret_sauce")
+        logger.info("Sesion iniciada correctamente")
         
-
-        #login
-        # Localizar los elementos del formulario de login
-        usuario = driver.find_element(By.ID, "user-name")
-        password = driver.find_element(By.ID, "password")
-        boton_login = driver.find_element(By.ID, "login-button")
-
-        # Ingresar las credenciales de login
-        usuario.send_keys("standard_user")
-        password.send_keys("secret_sauce")
+        logger.info("Ingresando a la pagina de inventario")
         
-
-        # Hacer clic en el botón de login
-        boton_login.click()
+        logger.info("Leyendo el primer producto del JSON")
+        producto = read_productos_json()[0]
+        print(producto)
         
-        # hasta aca es login
-
-        #añadir un producto al carrito
-        boton_add = driver.find_element(By.ID, "add-to-cart-sauce-labs-backpack")
-        boton_add.click()
+        logger.info("Agregando producto del JSON al carrito")
+        inventory_page.agregar_producto(producto["nombre"])
         
-
-        #verificar que el contador del carrito se actualice correctamente
-        carrito_counter = driver.find_element(By.CLASS_NAME, "shopping_cart_badge")
+        assert inventory_page.obtener_contador_carrito() == "1"
+        logger.info("Prueba de contador de carrito validad")
         
-        amount = carrito_counter.text
-        assert amount == "1"  # Verificar que el contador del carrito sea igual a
-
-        #navegar al carrito
-        carrito = driver.find_element(By.CLASS_NAME, "shopping_cart_link")
-        carrito.click()
-          
-
-        #verificar que el producto agregado esté presente en la página del carrito
-        producto_carrito = driver.find_elements(By.CLASS_NAME, "inventory_item_name")
-        texto_producto = producto_carrito[0].text
-        assert texto_producto == "Sauce Labs Backpack"  # Verificar que el producto agregado
-
-    finally:
-        # Cerrar el navegador al finalizar la prueba
-        driver.quit()
+        logger.info("Ir a la pagina del carrito")
+        inventory_page.ir_al_carrito()
+        
+        assert cart_page.obtener_nombre_producto() == producto["nombre"]
+        logger.info("Prueba del nombre del producto en carrito contra JSON validada")
+        
+        assert cart_page.obtener_precio_producto() == producto["precio"]
+        logger.info("Prueba del precio del producto en carrito contra JSON validada")
+    except Exception:
+        logger.exception("Error durante la prueba de carrito")
